@@ -37,6 +37,45 @@
     <!-- Brand Styles -->
     <link rel="stylesheet" href="css/brands.css">
 
+  <style>
+    .link-heading {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: min(100%, 324px);
+      margin: 8px auto 14px;
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ccc;
+    }
+    .link-heading::before,
+    .link-heading::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #484848;
+    }
+    .button.button-pocket-riot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-sizing: border-box;
+      width: min(100%, 324px);
+      margin: 0 auto 24px;
+      padding: 13px 12px;
+      background: #f6f2e8;
+      color: #101012;
+    }
+    .button.button-pocket-riot:hover,
+    .button.button-pocket-riot:focus {
+      background: #fff;
+    }
+  </style>
+
   <!-- Favicon
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
   <link rel="icon" type="image/png" href="images/negative-logo.png">
@@ -57,8 +96,24 @@
         <!-- Title -->
         <h1 role="heading">Negative</h1>
 
-        <!-- Short Bio -->
-        <p></p>
+        <section id="games" aria-labelledby="games-title">
+          <h2 class="link-heading" id="games-title">Games</h2>
+          <a class="button button-pocket-riot" href="/pocket-riot/" target="_blank" rel="noopener">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="12" r="12"/>
+              <g transform="rotate(20 12 12)">
+                <circle cx="12" cy="12" r="7.5" fill="#fff"/>
+                <g stroke="currentColor" stroke-width="1.8" fill="none">
+                  <circle cx="12" cy="9.7" r="2.1"/>
+                  <ellipse cx="12" cy="14.2" rx="2.6" ry="2.4"/>
+                </g>
+              </g>
+            </svg>
+            Play Pocket Riot
+          </a>
+        </section>
+
+        <h2 class="link-heading">Links</h2>
 
         <!-- Cash App -->
         <a class="button button-cash-app" href="https://cash.app/$negativethegod" target="_blank" rel="noopener" role="button"><img class="icon" aria-hidden="true" src="images/icons/cash-app-dollar.svg" alt="Cash App Logo">Cash App</a><br>
