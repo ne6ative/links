@@ -149,6 +149,23 @@ h1 img{width:100%;height:auto}
 #music[data-state=playing] .pause{display:block}
 #music[data-state=error] .retry{display:block;fill:none;stroke:currentColor}
 #music #sc-next svg{width:23px}
+#sc-volume-control{display:flex;align-items:center;min-width:0;flex-shrink:0}
+#music #sc-speaker svg{width:19px;stroke-width:1.8}
+#sc-speaker .silent,#sc-speaker[data-level=low] .loud,#sc-speaker[data-level=mute] :is(.loud,.wave){display:none}
+#sc-speaker[data-level=mute] .silent{display:block}
+#sc-speaker[aria-expanded=true]{background:#222}
+#music.adjusting-volume :is(.song,#sc-shuffle,#sc-next){display:none}
+#music.adjusting-volume #sc-volume-control{flex:1}
+#sc-level{flex:1;min-width:0;display:flex;align-items:center;gap:10px;margin:0 6px 0 13px;animation:rise .16s ease-out}
+#sc-percent{width:4ch;flex-shrink:0;text-align:right;font:12px/1 var(--mono);color:#d8d8d8}
+#sc-volume{
+  appearance:none;flex:1;width:100%;min-width:0;height:40px;margin:0;cursor:pointer;touch-action:none;
+  background:linear-gradient(to right,#fafafa var(--volume),#444 var(--volume)) center/100% 3px no-repeat;
+}
+#sc-volume::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:white}
+#sc-volume::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:white}
+#sc-volume::-moz-range-track{background:none}
+#sc-volume:focus-visible{outline:1px solid #bbb;outline-offset:-1px;border-radius:5px}
 #music #sc-shuffle[aria-pressed=false]{color:#858585}
 #sc-shuffle[aria-pressed=true]::after{content:"";position:absolute;bottom:1px;left:calc(50% - 1.5px);width:3px;height:3px;background:currentColor;border-radius:50%}
 .song{flex:1;min-width:0;margin:0 6px 0 11px}
@@ -189,12 +206,17 @@ h1 img{width:100%;height:auto}
   #sc-title{font-size:12px;line-height:16px}
   #sc-cloud{display:none}
   #sc-progress{height:14px}
+  #sc-volume{height:32px}
+  #sc-level{margin:0 2px 0 6px;gap:4px}
+  #sc-percent{font-size:10px}
 }
 @media(max-width:660px) and (orientation:landscape) and (max-height:590px){
   #music #sc-shuffle{display:none}
 }
 @media(max-width:540px) and (orientation:landscape) and (max-height:590px){
   #music{width:auto}
+  #music.adjusting-volume{width:min(185px,calc(50vw - 26px))}
+  #sc-percent{display:none}
   .song,#sc-progress{display:none}
 }</style>
 </head>
@@ -265,6 +287,20 @@ h1 img{width:100%;height:auto}
     <button type="button" id="sc-next" aria-label="Next track" title="Next track" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L15.8 12 5 19ZM17 5H19V19H17Z"/></svg>
     </button>
+    <div id="sc-volume-control">
+      <div id="sc-level" hidden>
+        <input id="sc-volume" type="range" min="0" max="100" step="1" value="45" aria-label="SoundCloud volume">
+        <span id="sc-percent" aria-hidden="true"></span>
+      </div>
+      <button type="button" id="sc-speaker" aria-label="Music volume" aria-controls="sc-level" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4.5v15L7 15H3Z"/>
+          <path class="wave" d="M15.6 9a4.6 4.6 0 0 1 0 6"/>
+          <path class="loud" d="M18.4 5.9a8.7 8.7 0 0 1 0 12.2"/>
+          <path class="silent" d="m16.5 9.5 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+    </div>
   </div>
   <input id="sc-progress" type="range" min="0" max="1000" value="0" aria-label="Seek in track" disabled>
 </aside>
@@ -761,6 +797,47 @@ function shuffled(tracks,previous){
   const api='https://w.soundcloud.com/player/api.js';
   let widget,tracks=[],queue=[],current,random=true,attempt=0,timeout,failed=0,seeking=false;
   let playing=false,awaitingGesture=true;
+  const volumeControl=$('sc-volume-control'),speaker=$('sc-speaker'),level=$('sc-level'),volume=$('sc-volume');
+  const volumeKey='negative.soundcloud.volume';
+  // Keep the wheel effects independent of the SoundCloud widget.
+  try{
+    const saved=localStorage.getItem(volumeKey);
+    if(saved!==null&&/^(?:\d{1,2}|100)$/.test(saved))volume.value=saved;
+  }catch{}
+  function updateVolume(){
+    const value=volume.valueAsNumber;
+    const percent=value+'%';
+    volume.style.setProperty('--volume',percent);
+    volume.setAttribute('aria-valuetext',percent);
+    $('sc-percent').textContent=percent;
+    speaker.dataset.level=value===0?'mute':value<50?'low':'high';
+    speaker.title='Music volume · '+percent;
+    if(widget&&tracks.length)widget.setVolume(value);
+  }
+  function revealVolume(open){
+    panel.classList.toggle('adjusting-volume',open);
+    speaker.setAttribute('aria-expanded',String(open));
+    level.hidden=!open;
+    if(open)volume.focus({preventScroll:true});
+  }
+  updateVolume();
+  speaker.onclick=()=>revealVolume(level.hidden);
+  volume.oninput=updateVolume;
+  volume.onchange=()=>{
+    try{localStorage.setItem(volumeKey,volume.value)}catch{}
+  };
+  volumeControl.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!level.hidden){
+      event.preventDefault();
+      revealVolume(false);
+      speaker.focus({preventScroll:true});
+    }
+  });
+  function dismissVolume(event){
+    if(!level.hidden&&!volumeControl.contains(event.target))revealVolume(false);
+  }
+  document.addEventListener('pointerdown',dismissVolume,true);
+  document.addEventListener('focusin',dismissVolume);
   // If autoplay was declined, try once more on the first wheel gesture.
   // Once music starts or the visitor uses the player, never resume on navigation.
   function firstGesture(event){
@@ -853,7 +930,7 @@ function shuffled(tracks,previous){
           tracks=negativeTracks(sounds||[],profile);
           if(!tracks.length)return unavailable();
           clearTimeout(timeout);
-          widget.setVolume(45);
+          widget.setVolume(volume.valueAsNumber);
           // Select before play so a blocked visit still has a shuffled track ready.
           advance();
         }));
